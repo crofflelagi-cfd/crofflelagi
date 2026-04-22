@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crofflelagi App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --pink-light: #FFF5F7;
+            --pink-primary: #FFB6C1;
+            --pink-dark: #D53F8C;
+            --text-main: #2D3748;
+        }
+        body {
+            background-color: var(--pink-light);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin-bottom: 80px;
+        }
+        .header-pink { background-color: var(--pink-primary); }
+        .btn-pink { background-color: var(--pink-dark); color: white; }
+        .tab-active { color: var(--pink-dark); border-top: 3px solid var(--pink-dark); }
+        .card { background: white; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .input-qty { width: 40px; text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <header class="header-pink p-4 flex items-center justify-center sticky top-0 z-50 shadow-md">
+        <img src="https://lh3.googleusercontent.com/d/1LKplx1-QeBpSSkaKXiypzJAtWuS4vVQZ" alt="Logo" class="w-10 h-10 mr-3 rounded-full border-2 border-white">
+        <div class="text-center">
+            <h1 class="text-2xl font-bold text-white leading-tight">Crofflelagi</h1>
+            <p class="text-xs text-white italic">Satu Croffle Lagi Untukmu.</p>
+        </div>
+    </header>
+
+    <main class="p-4 max-w-md mx-auto">
+        <section id="tab-transaksi" class="tab-content">
+            <div class="card p-4 mb-4">
+                <div class="flex justify-between mb-3 border-b pb-2">
+                    <span class="font-semibold text-sm">Tanggal:</span>
+                    <span id="current-date" class="text-sm font-bold"></span>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-1">Nama Pembeli:</label>
+                    <input type="text" id="buyer-name" class="w-full border-2 border-pink-200 rounded p-2 outline-none focus:border-pink-500" placeholder="Masukkan nama...">
+                </div>
+
+                <h3 class="font-bold text-pink-700 border-b-2 border-pink-100 mb-2 mt-4">Pilihan Croffle (5rb)</h3>
+                <div id="croffle-list"></div>
+
+                <h3 class="font-bold text-pink-700 border-b-2 border-pink-100 mb-2 mt-4">Toping (2.5rb)</h3>
+                <div id="topping-list"></div>
+
+                <div class="mt-6 p-3 bg-pink-100 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold">Total Harga:</span>
+                        <span id="total-price" class="text-xl font-black text-pink-800">Rp 0</span>
+                    </div>
+                    <p id="promo-info" class="text-[10px] text-pink-600 mt-1 italic"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 mt-4">
+                    <button onclick="processTransaction('Lunas')" class="btn-pink py-3 rounded-lg font-bold shadow-lg">BAYAR</button>
+                    <button onclick="processTransaction('Tunda')" class="bg-gray-500 text-white py-3 rounded-lg font-bold shadow-lg">TUNDA</button>
+                </div>
+                <button onclick="resetForm()" class="w-full mt-2 text-red-500 font-semibold text-sm py-2">Batal Transaksi</button>
+            </div>
+        </section>
+
+        <section id="tab-riwayat" class="tab-content hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-lg">Riwayat Transaksi</h2>
+                <button onclick="confirmReset('history')" class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">Reset Riwayat</button>
+            </div>
+            <div id="history-container" class="space-y-3"></div>
+        </section>
+
+        <section id="tab-stok" class="tab-content hidden">
+            <h2 class="font-bold text-lg mb-4">Manajemen Stok</h2>
+            <div class="card p-4 mb-4">
+                <label class="block font-bold mb-1">Stok Pastry (Total):</label>
+                <div class="flex gap-2">
+                    <input type="number" id="input-pastry-stok" class="flex-1 border p-2 rounded" placeholder="Input jumlah...">
+                    <button onclick="updatePastryStok()" class="btn-pink px-4 rounded">Update</button>
+                </div>
+                <p class="mt-2 text-sm">Sisa Stok Saat Ini: <span id="display-pastry-stok" class="font-bold text-lg">0</span></p>
+            </div>
+
+            <div class="card p-4">
+                <h3 class="font-bold mb-2">Stok Toping</h3>
+                <div id="topping-stok-list" class="space-y-2"></div>
+                <button onclick="confirmReset('stok')" class="w-full mt-6 bg-red-500 text-white py-2 rounded text-sm font-bold">RESET SEMUA STOK KE 0</button>
+            </div>
+        </section>
+
+        <section id="tab-laporan" class="tab-content hidden">
+            <h2 class="font-bold text-lg mb-4">Unduh Laporan</h2>
+            <div class="card p-4 text-center">
+                <p class="text-sm mb-4">Pilih periode untuk mengunduh file Excel/Sheet:</p>
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    <select id="lap-tgl" class="border p-2 rounded text-sm"><option value="">Tgl</option></select>
+                    <select id="lap-bln" class="border p-2 rounded text-sm"><option value="">Bln</option></select>
+                    <select id="lap-thn" class="border p-2 rounded text-sm"><option value="">Thn</option></select>
+                </div>
+                <button onclick="downloadReport()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
+                    <span>Download Transaksi</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 header-pink border-t flex justify-around p-2 shadow-2xl z-50">
+        <button onclick="showTab('transaksi')" class="flex flex-col items-center p-1 text-white opacity-70" id="nav-transaksi">
+            <span class="text-[10px] font-bold">TRANSAKSI</span>
+        </button>
+        <button onclick="showTab('riwayat')" class="flex flex-col items-center p-1 text-white opacity-70" id="nav-riwayat">
+            <span class="text-[10px] font-bold">RIWAYAT</span>
+        </button>
+        <button onclick="showTab('stok')" class="flex flex-col items-center p-1 text-white opacity-70" id="nav-stok">
+            <span class="text-[10px] font-bold">STOK</span>
+        </button>
+        <button onclick="showTab('laporan')" class="flex flex-col items-center p-1 text-white opacity-70" id="nav-laporan">
+            <span class="text-[10px] font-bold">LAPORAN</span>
+        </button>
+    </nav>
+
+    <script>
+        // Data Configuration
+        const CROFFLES = ['Original', 'Sugar', 'Cinnamon', 'Palm Sugar'];
+        const TOPPINGS = ['Coklat', 'Cheese', 'Strawberry', 'Taro', 'Tiramisu', 'Matcha'];
+        
+        let state = {
+            history: JSON.parse(localStorage.getItem('croffle_history')) || [],
+            stok: JSON.parse(localStorage.getItem('croffle_stok')) || { pastry: 0, toppings: {} }
+        };
+
+        // Init toppings if empty
+        TOPPINGS.forEach(t => { if(!state.stok.toppings[t]) state.stok.toppings[t] = 0; });
+
+        function saveData() {
+            localStorage.setItem('croffle_history', JSON.stringify(state.history));
+            localStorage.setItem('croffle_stok', JSON.stringify(state.stok));
+            renderStok();
+            renderHistory();
+        }
+
+        // Render UI Elements
+        function initForm() {
+            document.getElementById('current-date').innerText = new Date().toLocaleDateString('id-ID');
+            
+            const cList = document.getElementById('croffle-list');
+            cList.innerHTML = CROFFLES.map(name => `
+                <div class="flex justify-between items-center py-2 border-b border-pink-50 text-sm">
+                    <span>${name}</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateQty('c-${name}', -1)" class="w-6 h-6 rounded-full bg-pink-200 text-pink-700 font-bold">-</button>
+                        <input type="number" id="c-${name}" value="0" readonly class="input-qty bg-transparent">
+                        <button onclick="updateQty('c-${name}', 1)" class="w-6 h-6 rounded-full bg-pink-200 text-pink-700 font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const tList = document.getElementById('topping-list');
+            tList.innerHTML = TOPPINGS.map(name => `
+                <div class="flex justify-between items-center py-2 border-b border-pink-50 text-sm">
+                    <span>${name}</span>
+                    <div class="flex items-center gap-2">
+                        <button onclick="updateQty('t-${name}', -1)" class="w-6 h-6 rounded-full bg-pink-200 text-pink-700 font-bold">-</button>
+                        <input type="number" id="t-${name}" value="0" readonly class="input-qty bg-transparent">
+                        <button onclick="updateQty('t-${name}', 1)" class="w-6 h-6 rounded-full bg-pink-200 text-pink-700 font-bold">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Init Filter Laporan
+            const lapTgl = document.getElementById('lap-tgl');
+            for(let i=1; i<=31; i++) lapTgl.innerHTML += `<option value="${i}">${i}</option>`;
+            const lapBln = document.getElementById('lap-bln');
+            const blns = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+            blns.forEach((b, i) => lapBln.innerHTML += `<option value="${i+1}">${b}</option>`);
+            const lapThn = document.getElementById('lap-thn');
+            for(let i=2024; i<=2030; i++) lapThn.innerHTML += `<option value="${i}">${i}</option>`;
+        }
+
+        function updateQty(id, change) {
+            const el = document.getElementById(id);
+            let val = parseInt(el.value) + change;
+            if (val < 0) val = 0;
+            el.value = val;
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let totalC = 0;
+            CROFFLES.forEach(n => totalC += parseInt(document.getElementById(`c-${n}`).value));
+            
+            let totalT = 0;
+            TOPPINGS.forEach(n => totalT += parseInt(document.getElementById(`t-${n}`).value));
+
+            let price = 0;
+            let promo = "";
+            
+            let tempC = totalC;
+            let tempT = totalT;
+
+            // Bundle Logic
+            if (tempC >= 12 && tempT >= 4) {
+                price += 60000;
+                tempC -= 12; tempT -= 4;
+                promo = "Paket Se-RT diterapkan";
+            } else if (tempC >= 6 && tempT >= 2) {
+                price += 31000;
+                tempC -= 6; tempT -= 2;
+                promo = "Paket Lagi Mabar diterapkan";
+            } else if (tempC >= 3 && tempT >= 1) {
+                price += 16000;
+                tempC -= 3; tempT -= 1;
+                promo = "Paket Lagi Pas diterapkan";
+            }
+
+            price += (tempC * 5000) + (tempT * 2500);
+            
+            document.getElementById('total-price').innerText = `Rp ${price.toLocaleString('id-ID')}`;
+            document.getElementById('promo-info').innerText = promo;
+            return price;
+        }
+
+        function processTransaction(status) {
+            const name = document.getElementById('buyer-name').value;
+            if(!name) return alert("Masukkan nama pembeli!");
+
+            let crofflesOrdered = {};
+            let totalC = 0;
+            CROFFLES.forEach(n => {
+                let qty = parseInt(document.getElementById(`c-${n}`).value);
+                if(qty > 0) { crofflesOrdered[n] = qty; totalC += qty; }
+            });
+
+            if(totalC === 0) return alert("Pilih minimal 1 Croffle!");
+            if(state.stok.pastry < totalC) return alert("Stok pastry tidak cukup!");
+
+            let toppingsOrdered = {};
+            TOPPINGS.forEach(n => {
+                let qty = parseInt(document.getElementById(`t-${n}`).value);
+                if(qty > 0) toppingsOrdered[n] = qty;
+            });
+
+            // Update Stok
+            state.stok.pastry -= totalC;
+            for(let t in toppingsOrdered) {
+                state.stok.toppings[t] -= toppingsOrdered[t];
+            }
+
+            const trx = {
+                id: Date.now(),
+                tanggal: new Date().toISOString(),
+                pembeli: name,
+                croffles: crofflesOrdered,
+                toppings: toppingsOrdered,
+                total: calculateTotal(),
+                status: status
+            };
+
+            state.history.unshift(trx);
+            saveData();
+            alert(`Transaksi ${status} Berhasil!`);
+            resetForm();
+        }
+
+        function resetForm() {
+            document.getElementById('buyer-name').value = "";
+            CROFFLES.forEach(n => document.getElementById(`c-${n}`).value = 0);
+            TOPPINGS.forEach(n => document.getElementById(`t-${n}`).value = 0);
+            calculateTotal();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-container');
+            container.innerHTML = state.history.map(trx => {
+                const date = new Date(trx.tanggal).toLocaleDateString('id-ID', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+                return `
+                <div class="card p-3 text-sm border-l-4 ${trx.status === 'Lunas' ? 'border-green-500' : 'border-orange-500'}">
+                    <div class="flex justify-between font-bold mb-1">
+                        <span>${trx.pembeli}</span>
+                        <span class="text-pink-600">Rp ${trx.total.toLocaleString()}</span>
+                    </div>
+                    <div class="text-[11px] text-gray-500 mb-2">${date} | Status: <b class="${trx.status === 'Tunda' ? 'text-orange-600' : 'text-green-600'}">${trx.status}</b></div>
+                    <div class="bg-gray-50 p-2 rounded">
+                        <div class="text-[11px]"><b>Croffle:</b> ${Object.entries(trx.croffles).map(([k,v]) => `${k}(${v})`).join(', ')}</div>
+                        <div class="text-[11px]"><b>Toping:</b> ${Object.entries(trx.toppings).map(([k,v]) => `${k}(${v})`).join(', ') || '-'}</div>
+                    </div>
+                    ${trx.status === 'Tunda' ? `<button onclick="lunasi(${trx.id})" class="mt-2 w-full bg-orange-100 text-orange-700 py-1 rounded font-bold text-xs">LUNASI SEKARANG</button>` : ''}
+                </div>
+                `;
+            }).join('');
+        }
+
+        function lunasi(id) {
+            const index = state.history.findIndex(t => t.id === id);
+            if(index !== -1) {
+                state.history[index].status = 'Lunas';
+                saveData();
+            }
+        }
+
+        function renderStok() {
+            document.getElementById('display-pastry-stok').innerText = state.stok.pastry;
+            const container = document.getElementById('topping-stok-list');
+            container.innerHTML = TOPPINGS.map(t => `
+                <div class="flex justify-between items-center text-sm">
+                    <span>${t}</span>
+                    <div class="flex gap-1 items-center">
+                        <input type="number" id="stok-t-${t}" value="${state.stok.toppings[t]}" class="border rounded w-16 p-1 text-center">
+                        <button onclick="updateToppingStok('${t}')" class="bg-blue-100 text-blue-600 px-2 py-1 rounded text-[10px]">Set</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updatePastryStok() {
+            const val = parseInt(document.getElementById('input-pastry-stok').value);
+            if(isNaN(val)) return;
+            state.stok.pastry = val;
+            saveData();
+            document.getElementById('input-pastry-stok').value = "";
+        }
+
+        function updateToppingStok(name) {
+            const val = parseInt(document.getElementById(`stok-t-${name}`).value);
+            if(isNaN(val)) return;
+            state.stok.toppings[name] = val;
+            saveData();
+        }
+
+        function confirmReset(type) {
+            if(confirm("Apakah Anda yakin? Data akan dihapus permanen.")){
+                if(type === 'history') state.history = [];
+                if(type === 'stok') {
+                    state.stok.pastry = 0;
+                    TOPPINGS.forEach(t => state.stok.toppings[t] = 0);
+                }
+                saveData();
+            }
+        }
+
+        function downloadReport() {
+            const tgl = document.getElementById('lap-tgl').value;
+            const bln = document.getElementById('lap-bln').value;
+            const thn = document.getElementById('lap-thn').value;
+
+            let filtered = state.history;
+            if(tgl) filtered = filtered.filter(t => new Date(t.tanggal).getDate() == tgl);
+            if(bln) filtered = filtered.filter(t => new Date(t.tanggal).getMonth() + 1 == bln);
+            if(thn) filtered = filtered.filter(t => new Date(t.tanggal).getFullYear() == thn);
+
+            if(filtered.length === 0) return alert("Tidak ada data untuk periode tersebut.");
+
+            let csv = "Tanggal,Nama Pembeli,Detail Croffle,Detail Toping,Total,Status\n";
+            filtered.forEach(t => {
+                let cDetail = Object.entries(t.croffles).map(([k,v]) => `${k}(${v})`).join(' ');
+                let tDetail = Object.entries(t.toppings).map(([k,v]) => `${k}(${v})`).join(' ');
+                csv += `${new Date(t.tanggal).toLocaleDateString()},${t.pembeli},"${cDetail}","${tDetail}",${t.total},${t.status}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Laporan_Crofflelagi_${tgl||'x'}_${bln||'x'}_${thn||'x'}.csv`);
+            a.click();
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`tab-${id}`).classList.remove('hidden');
+            
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('tab-active', 'opacity-100'));
+            document.getElementById(`nav-${id}`).classList.add('tab-active', 'opacity-100');
+        }
+
+        // Init App
+        initForm();
+        renderStok();
+        renderHistory();
+        showTab('transaksi');
+    </script>
+</body>
+</html>
